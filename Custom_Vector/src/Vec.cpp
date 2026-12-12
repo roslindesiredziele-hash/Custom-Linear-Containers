@@ -156,8 +156,20 @@ bool Vec::empty() const
 
 void Vec::resize(int new_cap)
 {
+     if (new_cap < 0)
+    {
+        throw std::invalid_argument("capacity cannot be negative");
+    }
+
     int new_capacity = std::max(1, new_cap);
+
+     if (new_capacity == cap)
+    {
+        return;
+    }
+
     int* new_mem = new int[new_capacity];
+    
     int new_len = std::min(len, new_capacity);
 
     for (int i = 0; i < new_len; i++)

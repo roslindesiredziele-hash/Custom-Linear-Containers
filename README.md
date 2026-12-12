@@ -1,10 +1,10 @@
 # Linear Containers Library
 
-[![C++ CI](https://github.com/roslindesiredziele-hash/Custom-Linear-Containers/actions/workflows/ci.yml/badge.svg)](https://github.com/roslindesiredziele-hash/Custom-Linear-Containers/actions/workflows/ci.yml)
+[![C++ CI](https://github.com/roslindesiredziele-hash/Custom-Linear-Containers/actions/workflows/ci.yml/badge.svg?branch=improve%2Fcode-quality)](https://github.com/roslindesiredziele-hash/Custom-Linear-Containers/actions/workflows/ci.yml)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)
 ![CMake](https://img.shields.io/badge/CMake-3.20%2B-blue)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-green)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux-green)
+![MIT License](https://img.shields.io/badge/License-MIT-yellow)
 
 A collection of custom linear data structures implemented from scratch in **C++17**.
 
@@ -490,23 +490,23 @@ Custom-Linear-Containers/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml
-│
 ├── Custom_Vector/
 │   ├── src/
 │   │   ├── Vec.h
 │   │   └── Vec.cpp
 │   └── tests/
 │       └── Vec_TDD.cpp
-│
 ├── Linked_List/
 │   ├── src/
 │   │   ├── LinkedList.h
 │   │   └── LinkedList.cpp
-│   └─ external/
+│   └── tests/
+│       └── LinkedList_TDD.cpp
+├── external/
 │   └── catch.hpp
-│
 ├── CMakeLists.txt
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
@@ -970,11 +970,12 @@ Current limitations include:
 ## License
 
 This project is licensed under the MIT License.
+
 See the [LICENSE](LICENSE) file for details.
 
 ---
 
-## 15. Author
+## Author
 
 **Desire Roslin Dziele**  
 Computer Science Student  

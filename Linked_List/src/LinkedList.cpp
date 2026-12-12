@@ -1,6 +1,7 @@
 #include "LinkedList.h"
 
 #include <stdexcept>
+#include <utility>
 
 LinkedList::LinkedList():
  head(nullptr), tail(nullptr), len(0)
@@ -14,35 +15,36 @@ LinkedList::LinkedList():
  }
 
  LinkedList::LinkedList(const LinkedList& other):
-      head(nullptr),
-      tail(nullptr),
-      len(0)
+    head(nullptr),
+    tail(nullptr),
+    len(0)
 {
-    Box* ptr = other.head;
-
-    while(ptr)
+    try
     {
-        append(ptr->value);
-        ptr = ptr->nextbox;
+        Box* ptr = other.head;
+
+        while(ptr)
+        {
+            append(ptr->value);
+            ptr = ptr->nextbox;
+        }
+    }
+    catch(...)
+    {
+        clear();
+        throw;
     }
 }
 
 LinkedList& LinkedList::operator=(const LinkedList& other)
 {
-    if(this == &other)
+    if (this == &other)
     {
         return *this;
     }
 
-    clear();
-
-    Box* ptr = other.head;
-
-    while(ptr)
-    {
-        append(ptr->value);
-        ptr = ptr->nextbox;
-    }
+    LinkedList temp(other);
+    swap(temp);
 
     return *this;
 }
@@ -225,44 +227,71 @@ void LinkedList::clear()
 
 void LinkedList::resize(int newSize)
 {
-    if(newSize < 0)
+    if (newSize < 0)
     {
         throw std::invalid_argument("Negative size");
     }
 
-    if(newSize == len)
+    if (newSize == len)
     {
         return;
     }
 
     // Grow
-    while(len < newSize)
+    while (len < newSize)
     {
         append(0);
     }
 
-    // Shrink
-    while(len > newSize)
+    // Shrink to zero
+    if (newSize == 0)
     {
-        erase(len - 1);
+        clear();
+        return;
+    }
+
+    // Shrink to a smaller positive size
+    if (newSize < len)
+    {
+        Box* ptr = head;
+
+        for (int i = 1; i < newSize; i++)
+        {
+            ptr = ptr->nextbox;
+        }
+
+        Box* doomed = ptr->nextbox;
+
+        ptr->nextbox = nullptr;
+        tail = ptr;
+
+        while (doomed)
+        {
+            Box* next = doomed->nextbox;
+            delete doomed;
+            doomed = next;
+        }
+
+        len = newSize;
     }
 }
-
 void LinkedList::erase(int index)
 {
-    if(index < 0 || index >= len)
+    if (index < 0 || index >= len)
     {
         throw std::out_of_range("Index out of range");
     }
 
-    if(index == 0)
+    if (index == 0)
     {
         Box* doomed = head;
+
         head = head->nextbox;
+
         delete doomed;
         len--;
 
-        if(len == 0)
+        if (len == 0)
         {
             tail = nullptr;
         }
@@ -272,43 +301,79 @@ void LinkedList::erase(int index)
 
     Box* prev = head;
 
-    for(int i = 0; i < index - 1; i++)
+    for (int i = 0; i < index - 1; i++)
     {
         prev = prev->nextbox;
     }
 
-    Box* doomed = prev -> nextbox;
+    Box* doomed = prev->nextbox;
 
-    prev -> nextbox = doomed -> nextbox;
+    prev->nextbox = doomed->nextbox;
 
-    if(doomed == tail)
+    if (doomed == tail)
     {
         tail = prev;
     }
 
     delete doomed;
-
     len--;
 }
 
 void LinkedList::erase(int first, int last)
 {
-    if(first > last)
+    if (first > last)
     {
-        int temp = first;
-        first = last;
-        last = temp;
+        std::swap(first, last);
     }
 
-    if(first < 0 || last < 0 || last >= len)
+    if (first < 0 || last >= len)
     {
         throw std::out_of_range("Invalid range");
     }
 
     int count = last - first + 1;
-    
-    for(int i = 0; i < count; i++)
+
+    Box* prev = nullptr;
+    Box* current = head;
+
+    // Find the first node to remove
+    for (int i = 0; i < first; i++)
     {
-        erase(first);
+        prev = current;
+        current = current->nextbox;
     }
+
+    // Delete selected nodes
+    for (int i = 0; i < count; i++)
+    {
+        Box* doomed = current;
+        current = current->nextbox;
+
+        delete doomed;
+    }
+
+    // Reconnect remaining nodes
+    if (prev == nullptr)
+    {
+        head = current;
+    }
+    else
+    {
+        prev->nextbox = current;
+    }
+
+    // Update tail if the removed range included it
+    if (current == nullptr)
+    {
+        tail = prev;
+    }
+
+    len -= count;
+}
+
+void LinkedList::swap(LinkedList& other) noexcept
+{
+    std::swap(head, other.head);
+    std::swap(tail, other.tail);
+    std::swap(len, other.len);
 }

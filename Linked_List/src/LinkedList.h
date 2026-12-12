@@ -19,6 +19,7 @@ class LinkedList
     Box* head;
     Box* tail;
     int len;
+    void swap(LinkedList& other) noexcept;
 
     public:
     LinkedList();

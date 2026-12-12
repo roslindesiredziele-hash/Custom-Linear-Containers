@@ -4,6 +4,7 @@
 
 #include "../src/LinkedList.h"
 
+#include <stdexcept>
 #include <utility>
 
 TEST_CASE("Default constructor creates empty list")
@@ -252,4 +253,205 @@ TEST_CASE("Erase range removes multiple elements")
     REQUIRE(L[0] == 1);
     REQUIRE(L[1] == 5);
     REQUIRE(L[2] == 6);
+}
+
+TEST_CASE("Copy assignment replaces existing contents")
+{
+    LinkedList a;
+    a.append(10);
+    a.append(20);
+
+    LinkedList b;
+    b.append(99);
+    b.append(88);
+    b.append(77);
+
+    b = a;
+
+    REQUIRE(b.size() == 2);
+    CHECK(b[0] == 10);
+    CHECK(b[1] == 20);
+
+    a[0] = 100;
+    CHECK(b[0] == 10);
+}
+
+TEST_CASE("Copying an empty list")
+{
+    LinkedList a;
+    LinkedList b(a);
+
+    CHECK(b.empty());
+    CHECK(b.size() == 0);
+
+    b.append(10);
+
+    CHECK(b.size() == 1);
+    CHECK(b.front() == 10);
+    CHECK(b.back() == 10);
+}
+
+TEST_CASE("Copying a moved-from list")
+{
+    LinkedList a;
+    a.append(10);
+
+    LinkedList b(std::move(a));
+    LinkedList c(a);
+
+    CHECK(c.empty());
+
+    c.append(20);
+
+    CHECK(c.front() == 20);
+    CHECK(c.back() == 20);
+    CHECK(b.front() == 10);
+}
+
+TEST_CASE("Move assignment replaces existing contents")
+{
+    LinkedList a;
+    a.append(10);
+    a.append(20);
+
+    LinkedList b;
+    b.append(99);
+
+    b = std::move(a);
+
+    CHECK(b.size() == 2);
+    CHECK(b.front() == 10);
+    CHECK(b.back() == 20);
+
+    CHECK(a.empty());
+
+    a.append(30);
+    CHECK(a.front() == 30);
+}
+
+TEST_CASE("Resize to zero clears the list")
+{
+    LinkedList L;
+
+    L.append(1);
+    L.append(2);
+    L.append(3);
+
+    L.resize(0);
+
+    CHECK(L.empty());
+    CHECK(L.size() == 0);
+
+    REQUIRE_THROWS_AS(L.front(), std::logic_error);
+    REQUIRE_THROWS_AS(L.back(), std::logic_error);
+
+    L.append(10);
+
+    CHECK(L.front() == 10);
+    CHECK(L.back() == 10);
+}
+
+TEST_CASE("Resize shrinks to one element")
+{
+    LinkedList L;
+
+    for (int i = 1; i <= 5; i++)
+    {
+        L.append(i);
+    }
+
+    L.resize(1);
+
+    CHECK(L.size() == 1);
+    CHECK(L.front() == 1);
+    CHECK(L.back() == 1);
+
+    L.append(99);
+
+    CHECK(L.size() == 2);
+    CHECK(L.back() == 99);
+}
+
+TEST_CASE("Erase entire range")
+{
+    LinkedList L;
+
+    L.append(1);
+    L.append(2);
+    L.append(3);
+
+    L.erase(0, 2);
+
+    CHECK(L.empty());
+    CHECK(L.size() == 0);
+
+    L.append(10);
+
+    CHECK(L.front() == 10);
+    CHECK(L.back() == 10);
+}
+
+TEST_CASE("Erase range containing tail")
+{
+    LinkedList L;
+
+    for (int i = 1; i <= 5; i++)
+    {
+        L.append(i);
+    }
+
+    L.erase(2, 4);
+
+    CHECK(L.size() == 2);
+    CHECK(L.front() == 1);
+    CHECK(L.back() == 2);
+
+    L.append(99);
+
+    CHECK(L.size() == 3);
+    CHECK(L.back() == 99);
+}
+
+TEST_CASE("Erase accepts reversed range indices")
+{
+    LinkedList L;
+
+    for (int i = 1; i <= 5; i++)
+    {
+        L.append(i);
+    }
+
+    L.erase(3, 1);
+
+    CHECK(L.size() == 2);
+    CHECK(L[0] == 1);
+    CHECK(L[1] == 5);
+}
+
+TEST_CASE("Invalid operations preserve list contents")
+{
+    LinkedList L;
+
+    L.append(10);
+    L.append(20);
+    L.append(30);
+
+    REQUIRE_THROWS_AS(
+        L.resize(-1),
+        std::invalid_argument
+    );
+
+    REQUIRE_THROWS_AS(
+        L.erase(-1),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        L.erase(0, 5),
+        std::out_of_range
+    );
+
+    CHECK(L.size() == 3);
+    CHECK(L.front() == 10);
+    CHECK(L.back() == 30);
 }

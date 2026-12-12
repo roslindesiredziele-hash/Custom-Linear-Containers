@@ -51,6 +51,8 @@ public:
     void clear();
 
     bool linearSearch(int) const;
+    // Requires elements sorted in ascending order.
+    // Returns the index if found, otherwise -1.
     int binarySearch(int) const;
 
     long long sum() const;

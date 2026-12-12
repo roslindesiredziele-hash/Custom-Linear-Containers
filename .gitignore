@@ -37,3 +37,7 @@ Makefile
 .vs/
 
 CMakeUserPresets.json
+
+# CMake build directories
+/build/
+/build-asan/

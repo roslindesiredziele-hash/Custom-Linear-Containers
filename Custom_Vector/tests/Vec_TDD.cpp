@@ -4,6 +4,9 @@
 
 #include "../src/Vec.h"
 
+#include <stdexcept>
+#include <utility>
+
 TEST_CASE("erase removes element")
 {
    Vec v(5);
@@ -581,4 +584,152 @@ TEST_CASE("average of empty vector is zero")
     Vec v(1);
 
     CHECK(v.avg() == Approx(0.0));
+}
+
+TEST_CASE("resize rejects negative capacity")
+{
+    Vec v(3);
+    v.push(10);
+    v.push(20);
+
+    REQUIRE_THROWS_AS(
+        v.resize(-5),
+        std::invalid_argument
+    );
+
+    CHECK(v.size() == 2);
+    CHECK(v.capacity() == 3);
+    CHECK(v[0] == 10);
+    CHECK(v[1] == 20);
+}
+
+TEST_CASE("resize with unchanged capacity preserves storage")
+{
+    Vec v(3);
+    v.push(10);
+    v.push(20);
+
+    int* original = v.begin();
+
+    v.resize(3);
+
+    CHECK(v.begin() == original);
+    CHECK(v.size() == 2);
+    CHECK(v.capacity() == 3);
+}
+
+TEST_CASE("moved-from vector supports push")
+{
+    Vec a(2);
+    a.push(10);
+
+    Vec b(std::move(a));
+
+    a.push(20);
+
+    CHECK(a.size() == 1);
+    CHECK(a[0] == 20);
+
+    CHECK(b.size() == 1);
+    CHECK(b[0] == 10);
+}
+
+TEST_CASE("copy assignment replaces existing contents")
+{
+    Vec a(3);
+    a.push(10);
+    a.push(20);
+
+    Vec b(2);
+    b.push(99);
+
+    b = a;
+
+    CHECK(b.size() == 2);
+    CHECK(b[0] == 10);
+    CHECK(b[1] == 20);
+
+    a[0] = 100;
+
+    CHECK(b[0] == 10);
+}
+
+TEST_CASE("self copy assignment preserves contents")
+{
+    Vec v(2);
+    v.push(10);
+    v.push(20);
+
+    v = v;
+
+    CHECK(v.size() == 2);
+    CHECK(v[0] == 10);
+    CHECK(v[1] == 20);
+}
+
+TEST_CASE("erase rejects invalid index")
+{
+    Vec v(2);
+    v.push(10);
+    v.push(20);
+
+    REQUIRE_THROWS_AS(
+        v.erase(-1),
+        std::out_of_range
+    );
+
+    REQUIRE_THROWS_AS(
+        v.erase(2),
+        std::out_of_range
+    );
+
+    CHECK(v.size() == 2);
+}
+
+TEST_CASE("const vector supports read access")
+{
+    Vec v(2);
+    v.push(10);
+    v.push(20);
+
+    const Vec& cv = v;
+
+    CHECK(cv[0] == 10);
+    CHECK(cv.get(1) == 20);
+    CHECK(cv.first() == 10);
+    CHECK(cv.last() == 20);
+}
+
+TEST_CASE("copying moved-from vector produces empty vector")
+{
+    Vec a(2);
+    a.push(10);
+
+    Vec b(std::move(a));
+    Vec c(a);
+
+    CHECK(c.empty());
+    CHECK(c.size() == 0);
+
+    c.push(30);
+
+    CHECK(c.size() == 1);
+    CHECK(c[0] == 30);
+    CHECK(b[0] == 10);
+}
+
+TEST_CASE("erase range accepts reversed indices")
+{
+    Vec v(5);
+
+    for (int i = 1; i <= 5; i++)
+    {
+        v.push(i);
+    }
+
+    v.erase(3, 1);
+
+    CHECK(v.size() == 2);
+    CHECK(v[0] == 1);
+    CHECK(v[1] == 5);
 }

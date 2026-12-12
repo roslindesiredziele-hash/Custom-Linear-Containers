@@ -4,7 +4,7 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)
 ![CMake](https://img.shields.io/badge/CMake-3.20%2B-blue)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux-green)
-![MIT License](https://img.shields.io/badge/License-MIT-yellow)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svgcom/roslindesiredziele-hash/Custom-Linear-Containers/blob/improve/code-quality/LICENSE)
 
 A collection of custom linear data structures implemented from scratch in **C++17**.
 
@@ -969,9 +969,9 @@ Current limitations include:
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
 
-See the [LICENSE](LICENSE) file for details.
+See the [LICENSE](LICENSE) file for the complete terms.
 
 ---
 

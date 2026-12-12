@@ -1,6 +1,7 @@
 #include "Vec.h"
 #include <algorithm>
 #include <stdexcept>
+#include <climits>
 
 Vec::Vec(int n)
 {

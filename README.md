@@ -4,7 +4,7 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)
 ![CMake](https://img.shields.io/badge/CMake-3.20%2B-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-green)
-![License](https://img.shields.io/badge/License-Not%20specified-lightgrey)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 A collection of custom linear data structures implemented from scratch in **C++17**.
 
@@ -964,6 +964,13 @@ Current limitations include:
 - **Continuous integration:** GitHub Actions
 - **Memory debugging:** MSVC AddressSanitizer
 - **Supported CI platforms:** Windows and Ubuntu
+
+---
+
+## License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.
 
 ---
 

@@ -154,11 +154,18 @@ empty()
 // Insertion
 append()
 prepend()
+insert(index, value)
 
 // Removal
+pop_front()
+pop_back()
 erase(index)
 erase(first, last)
 clear()
+
+// Searching and algorithms
+contains(value)
+reverse()
 
 // Resizing
 resize()
@@ -206,7 +213,12 @@ Here, `n` represents the number of elements. For operations that grow a containe
 | Back access | O(1) | O(1) |
 | Append | O(1) amortized | O(1) |
 | Prepend | Not implemented | O(1) |
+| Insert at index | Not implemented | O(n) |
+| Pop front | Not implemented | O(1) |
+| Pop back | Not implemented | O(n) |
 | Single-element erase | O(n) | O(n) |
+| Contains / search | O(n) | O(n) |
+| Reverse | O(n) | O(n) |
 | Range erase | O(n) | O(n) |
 | Resize | O(n) | O(n) |
 | Clear | O(1) | O(n) |
@@ -235,9 +247,11 @@ Here, `n` represents the number of elements. For operations that grow a containe
 
 **LinkedList:**
 
-- `append()` is O(1) because the container maintains a tail pointer.
-- `prepend()` is O(1) because insertion only updates the head pointer.
-- Indexed access is O(n) because nodes must be traversed.
+- `append()` and `prepend()` are O(1) because the container maintains head and tail pointers.
+- `insert(index, value)` is O(n) because it traverses to the insertion position; insertion at either end is O(1).
+- `pop_front()` is O(1); `pop_back()` is O(n) because a singly linked list must find the node before the tail.
+- `contains()` and indexed access are O(n) because nodes must be traversed.
+- `reverse()` is O(n) and uses O(1) additional space.
 - Single-element deletion is O(n) in the general case.
 - Range deletion is O(n).
 - Shrinking through `resize()` is O(n).
@@ -320,6 +334,11 @@ Unlike `std::vector`, reducing capacity below the current number of elements tru
 | Default constructor | Empty initialization | Head and tail are null; size is zero |
 | `append(value)` | Empty list | Creates first node and updates head and tail |
 | `prepend(value)` | Empty list | Creates first node and updates head and tail |
+| `insert(index, value)` | Index in [0, size] | Inserts at the requested position |
+| `insert(index, value)` | Invalid index | Throws `std::out_of_range` without changing the list |
+| `pop_front()` / `pop_back()` | Empty list | Throws `std::logic_error` |
+| `contains(value)` | Value absent | Returns `false` |
+| `reverse()` | Empty or one-element list | No change |
 | `front()` | Empty list | Throws `std::logic_error` |
 | `back()` | Empty list | Throws `std::logic_error` |
 | `operator[]` | Invalid index | Throws `std::out_of_range` |
@@ -817,7 +836,10 @@ The test suite covers:
 - Copying empty lists.
 - Copying moved-from lists.
 - Reusing moved-from lists.
-- Append and prepend.
+- Append, prepend, and indexed insertion.
+- Pop front and pop back.
+- Value search with `contains()`.
+- In-place reversal.
 - Front and back access.
 - Bounds checking.
 - Resizing to larger and smaller sizes.
@@ -868,7 +890,6 @@ Current limitations include:
 ### LinkedList
 
 - Introduce generic `LinkedList<T>` support.
-- Add insertion operations.
 - Implement forward iterators.
 - Add additional list algorithms.
 - Expand exception-safety testing.

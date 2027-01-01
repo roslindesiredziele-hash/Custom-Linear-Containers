@@ -913,3 +913,19 @@ TEST_CASE("copy assignment preserves destination when allocation fails")
     CHECK(source.size() == 2);
     CHECK(source[0] == 10);
 }
+
+
+TEST_CASE("resize at the integer capacity boundary preserves state on allocation failure")
+{
+    Vec v(3);
+    v.push(11);
+    v.push(22);
+
+    fail_next_array_allocation = true;
+    REQUIRE_THROWS_AS(v.resize(INT_MAX), std::bad_alloc);
+
+    CHECK(v.size() == 2);
+    CHECK(v.capacity() == 3);
+    CHECK(v[0] == 11);
+    CHECK(v[1] == 22);
+}

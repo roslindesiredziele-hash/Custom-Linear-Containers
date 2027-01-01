@@ -5,6 +5,7 @@
 #include "../src/Vec.h"
 
 #include <stdexcept>
+#include <climits>
 #include <utility>
 #include <cstdlib>
 #include <new>

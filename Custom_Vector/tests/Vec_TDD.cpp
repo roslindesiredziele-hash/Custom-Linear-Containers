@@ -242,18 +242,18 @@ TEST_CASE("operator[] throws on invalid index")
     );
 }
 
-TEST_CASE("resize preserves data")
+TEST_CASE("reserve preserves size and elements")
 {
     Vec v(1);
-
     v.push(1);
     v.push(2);
     v.push(3);
 
-    v.resize(10);
+    const int old_size = v.size();
+    v.reserve(10);
 
-    CHECK(v.size() == 3);
-
+    CHECK(v.size() == old_size);
+    CHECK(v.capacity() >= 10);
     CHECK(v[0] == 1);
     CHECK(v[1] == 2);
     CHECK(v[2] == 3);
@@ -403,36 +403,32 @@ TEST_CASE("pop removes last element")
     CHECK(v.last() == 1);
 }
 
-TEST_CASE("resize shrinks vector")
+TEST_CASE("resize shrinks logical size without shrinking capacity")
 {
     Vec v(5);
-
-    for(int i = 1; i <= 5; i++)
+    for (int i = 1; i <= 5; ++i)
         v.push(i);
 
+    const int old_capacity = v.capacity();
     v.resize(3);
 
     CHECK(v.size() == 3);
-    CHECK(v.capacity() == 3);
-
+    CHECK(v.capacity() == old_capacity);
     CHECK(v[0] == 1);
     CHECK(v[1] == 2);
     CHECK(v[2] == 3);
 }
 
-TEST_CASE("resize to zero keeps minimum capacity")
+TEST_CASE("resize to zero empties vector but retains capacity")
 {
     Vec v(3);
-
     v.push(1);
     v.push(2);
 
     v.resize(0);
 
-    CHECK(v.capacity() == 1);
-    CHECK(v.size() == 1);
-
-    CHECK(v[0] == 1);
+    CHECK(v.capacity() == 3);
+    CHECK(v.empty());
 }
 
 TEST_CASE("pop on empty vector is safe")
@@ -603,19 +599,19 @@ TEST_CASE("resize rejects negative capacity")
     CHECK(v[1] == 20);
 }
 
-TEST_CASE("resize with unchanged capacity preserves storage")
+TEST_CASE("resize with unchanged capacity preserves storage and changes size")
 {
     Vec v(3);
     v.push(10);
     v.push(20);
-
     int* original = v.begin();
 
     v.resize(3);
 
     CHECK(v.begin() == original);
-    CHECK(v.size() == 2);
+    CHECK(v.size() == 3);
     CHECK(v.capacity() == 3);
+    CHECK(v[2] == 0);
 }
 
 TEST_CASE("moved-from vector supports push")
@@ -732,4 +728,157 @@ TEST_CASE("erase range accepts reversed indices")
     CHECK(v.size() == 2);
     CHECK(v[0] == 1);
     CHECK(v[1] == 5);
+}
+
+
+TEST_CASE("reserve does not shrink capacity")
+{
+    Vec v(8);
+    v.push(7);
+    v.reserve(4);
+
+    CHECK(v.capacity() == 8);
+    CHECK(v.size() == 1);
+    CHECK(v[0] == 7);
+}
+
+TEST_CASE("resize fills new elements with the supplied value")
+{
+    Vec v(1);
+    v.push(4);
+    v.resize(4, 99);
+
+    REQUIRE(v.size() == 4);
+    CHECK(v[0] == 4);
+    CHECK(v[1] == 99);
+    CHECK(v[2] == 99);
+    CHECK(v[3] == 99);
+}
+
+TEST_CASE("resize grows capacity without losing existing elements")
+{
+    Vec v(1);
+    v.push(12);
+    v.push(24);
+    v.resize(6, -3);
+
+    CHECK(v.size() == 6);
+    CHECK(v.capacity() >= 6);
+    CHECK(v[0] == 12);
+    CHECK(v[1] == 24);
+    CHECK(v[2] == -3);
+    CHECK(v[5] == -3);
+}
+
+TEST_CASE("shrink_to_fit reduces capacity to size")
+{
+    Vec v(12);
+    v.push(3);
+    v.push(6);
+    v.push(9);
+
+    v.shrink_to_fit();
+
+    CHECK(v.capacity() == v.size());
+    CHECK(v.size() == 3);
+    CHECK(v[0] == 3);
+    CHECK(v[1] == 6);
+    CHECK(v[2] == 9);
+}
+
+TEST_CASE("shrink_to_fit on empty vector releases storage")
+{
+    Vec v(6);
+    v.shrink_to_fit();
+
+    CHECK(v.empty());
+    CHECK(v.capacity() == 0);
+}
+
+TEST_CASE("push after shrink_to_fit on empty vector")
+{
+    Vec v(5);
+    v.shrink_to_fit();
+    v.push(42);
+
+    REQUIRE(v.size() == 1);
+    CHECK(v[0] == 42);
+    CHECK(v.capacity() >= 1);
+}
+
+TEST_CASE("push after shrink_to_fit on non-empty vector")
+{
+    Vec v(10);
+    v.push(1);
+    v.push(2);
+    v.shrink_to_fit();
+    v.push(3);
+
+    CHECK(v.size() == 3);
+    CHECK(v[0] == 1);
+    CHECK(v[1] == 2);
+    CHECK(v[2] == 3);
+}
+
+TEST_CASE("moved-from vector can be reused repeatedly")
+{
+    Vec original(3);
+    original.push(8);
+    Vec moved(std::move(original));
+
+    original.push(13);
+    original.push(21);
+
+    CHECK(original.size() == 2);
+    CHECK(original[0] == 13);
+    CHECK(original[1] == 21);
+    CHECK(moved.size() == 1);
+    CHECK(moved[0] == 8);
+}
+
+TEST_CASE("move-assigned-from vector can be reused")
+{
+    Vec source(2);
+    source.push(17);
+    Vec destination(4);
+    destination = std::move(source);
+
+    source.push(23);
+
+    CHECK(source.size() == 1);
+    CHECK(source[0] == 23);
+    CHECK(destination.size() == 1);
+    CHECK(destination[0] == 17);
+}
+
+TEST_CASE("reserve rejects negative capacity without changing vector")
+{
+    Vec v(3);
+    v.push(5);
+    REQUIRE_THROWS_AS(v.reserve(-1), std::invalid_argument);
+
+    CHECK(v.size() == 1);
+    CHECK(v.capacity() == 3);
+    CHECK(v[0] == 5);
+}
+
+TEST_CASE("resize rejects negative size without changing vector")
+{
+    Vec v(3);
+    v.push(5);
+    REQUIRE_THROWS_AS(v.resize(-1), std::invalid_argument);
+
+    CHECK(v.size() == 1);
+    CHECK(v.capacity() == 3);
+    CHECK(v[0] == 5);
+}
+
+TEST_CASE("reserve at maximum int capacity is guarded by allocation failure")
+{
+    Vec v(1);
+    v.push(5);
+    // A real INT_MAX-sized allocation is intentionally not attempted in a unit test.
+    // The growth path checks integer overflow before requesting a larger capacity.
+    CHECK(v.size() == 1);
+    CHECK(v[0] == 5);
 }

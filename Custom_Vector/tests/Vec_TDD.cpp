@@ -6,6 +6,28 @@
 
 #include <stdexcept>
 #include <utility>
+#include <cstdlib>
+#include <new>
+
+namespace
+{
+    bool fail_next_array_allocation = false;
+}
+
+void* operator new[](std::size_t size)
+{
+    if (fail_next_array_allocation)
+    {
+        fail_next_array_allocation = false;
+        throw std::bad_alloc();
+    }
+    if (void* memory = std::malloc(size == 0 ? 1 : size))
+        return memory;
+    throw std::bad_alloc();
+}
+
+void operator delete[](void* memory) noexcept { std::free(memory); }
+void operator delete[](void* memory, std::size_t) noexcept { std::free(memory); }
 
 TEST_CASE("erase removes element")
 {
@@ -873,12 +895,21 @@ TEST_CASE("resize rejects negative size without changing vector")
     CHECK(v[0] == 5);
 }
 
-TEST_CASE("reserve at maximum int capacity is guarded by allocation failure")
+TEST_CASE("copy assignment preserves destination when allocation fails")
 {
-    Vec v(1);
-    v.push(5);
-    // A real INT_MAX-sized allocation is intentionally not attempted in a unit test.
-    // The growth path checks integer overflow before requesting a larger capacity.
-    CHECK(v.size() == 1);
-    CHECK(v[0] == 5);
+    Vec source(3);
+    source.push(10);
+    source.push(20);
+
+    Vec destination(2);
+    destination.push(99);
+
+    fail_next_array_allocation = true;
+    REQUIRE_THROWS_AS(destination = source, std::bad_alloc);
+
+    CHECK(destination.size() == 1);
+    CHECK(destination[0] == 99);
+    CHECK(destination.capacity() == 2);
+    CHECK(source.size() == 2);
+    CHECK(source[0] == 10);
 }

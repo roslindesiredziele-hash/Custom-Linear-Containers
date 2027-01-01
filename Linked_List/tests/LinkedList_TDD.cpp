@@ -6,6 +6,30 @@
 
 #include <stdexcept>
 #include <utility>
+#include <cstdlib>
+#include <new>
+
+namespace
+{
+    int allocations_before_failure = -1;
+}
+
+void* operator new(std::size_t size)
+{
+    if (allocations_before_failure == 0)
+    {
+        allocations_before_failure = -1;
+        throw std::bad_alloc();
+    }
+    if (allocations_before_failure > 0)
+        --allocations_before_failure;
+    if (void* memory = std::malloc(size == 0 ? 1 : size))
+        return memory;
+    throw std::bad_alloc();
+}
+
+void operator delete(void* memory) noexcept { std::free(memory); }
+void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
 
 TEST_CASE("Default constructor creates empty list")
 {
@@ -454,4 +478,26 @@ TEST_CASE("Invalid operations preserve list contents")
     CHECK(L.size() == 3);
     CHECK(L.front() == 10);
     CHECK(L.back() == 30);
+}
+
+
+TEST_CASE("LinkedList growth retains valid contents after allocation failure")
+{
+    LinkedList list;
+    list.append(10);
+    list.append(20);
+
+    // Allow one new node, then fail the following allocation.
+    allocations_before_failure = 1;
+    REQUIRE_THROWS_AS(list.resize(5), std::bad_alloc);
+
+    // resize provides the basic guarantee: existing nodes and any completed
+    // append remain valid, and the list can still be used.
+    CHECK(list.size() == 3);
+    CHECK(list[0] == 10);
+    CHECK(list[1] == 20);
+    CHECK(list[2] == 0);
+
+    list.append(30);
+    CHECK(list.back() == 30);
 }

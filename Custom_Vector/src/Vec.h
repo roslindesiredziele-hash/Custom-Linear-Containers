@@ -36,7 +36,7 @@ public:
     bool empty() const;
 
     void reserve(int);
-    void resize(int);
+    void resize(int new_len, int value = 0);
     
     void erase(int);
     void erase(int, int);

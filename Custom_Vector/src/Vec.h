@@ -41,6 +41,7 @@ public:
     void erase(int);
     void erase(int, int);
 
+    void shrink_to_fit();
     void push(int);
 
     int& first();

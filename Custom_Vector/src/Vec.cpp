@@ -224,6 +224,27 @@ void Vec::erase(int first, int last)
     len -= removed;
 }
 
+void Vec::shrink_to_fit() {
+    if (len == cap) {
+        return;
+    }
+
+    if (len == 0) {
+        delete[] mem;
+        mem = nullptr;
+        cap = 0;
+        return;
+    }
+
+    int* new_mem = new int[len];
+    for (int i = 0; i < len; ++i) {
+        new_mem[i] = mem[i];
+    }
+
+    delete[] mem;
+    mem = new_mem;
+    cap = len;
+}
 
 void Vec::push(int el)
 {

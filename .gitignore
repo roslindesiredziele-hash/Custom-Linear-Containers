@@ -1,5 +1,5 @@
 # Build directories
-build/
+build*/
 cmake-build-debug/
 cmake-build-release/
 
@@ -41,3 +41,4 @@ CMakeUserPresets.json
 # CMake build directories
 /build/
 /build-asan/
+release-build.log

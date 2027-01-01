@@ -35,6 +35,7 @@ public:
     void pop();
     bool empty() const;
 
+    void reserve(int);
     void resize(int);
     
     void erase(int);

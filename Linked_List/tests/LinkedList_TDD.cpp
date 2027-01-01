@@ -518,3 +518,169 @@ TEST_CASE("LinkedList growth retains valid contents after allocation failure")
     list.append(30);
     CHECK(list.back() == 30);
 }
+
+
+TEST_CASE("insert adds elements at the beginning, middle, and end")
+{
+    LinkedList list;
+    list.append(10);
+    list.append(30);
+
+    list.insert(0, 5);
+    list.insert(2, 20);
+    list.insert(list.size(), 40);
+
+    REQUIRE(list.size() == 5);
+    CHECK(list[0] == 5);
+    CHECK(list[1] == 10);
+    CHECK(list[2] == 20);
+    CHECK(list[3] == 30);
+    CHECK(list[4] == 40);
+    CHECK(list.front() == 5);
+    CHECK(list.back() == 40);
+}
+
+TEST_CASE("insert into empty list creates its first node")
+{
+    LinkedList list;
+    list.insert(0, 42);
+
+    REQUIRE(list.size() == 1);
+    CHECK(list.front() == 42);
+    CHECK(list.back() == 42);
+}
+
+TEST_CASE("insert rejects indices outside the insertion range")
+{
+    LinkedList list;
+    list.append(10);
+    list.append(20);
+
+    REQUIRE_THROWS_AS(list.insert(-1, 5), std::out_of_range);
+    REQUIRE_THROWS_AS(list.insert(3, 5), std::out_of_range);
+
+    CHECK(list.size() == 2);
+    CHECK(list[0] == 10);
+    CHECK(list[1] == 20);
+}
+
+TEST_CASE("pop_front returns and removes the first element")
+{
+    LinkedList list;
+    list.append(10);
+    list.append(20);
+    list.append(30);
+
+    CHECK(list.pop_front() == 10);
+    CHECK(list.size() == 2);
+    CHECK(list.front() == 20);
+    CHECK(list.back() == 30);
+}
+
+TEST_CASE("pop_back returns and removes the last element")
+{
+    LinkedList list;
+    list.append(10);
+    list.append(20);
+    list.append(30);
+
+    CHECK(list.pop_back() == 30);
+    CHECK(list.size() == 2);
+    CHECK(list.front() == 10);
+    CHECK(list.back() == 20);
+}
+
+TEST_CASE("pop operations correctly empty a single-element list")
+{
+    LinkedList front_list;
+    front_list.append(7);
+    CHECK(front_list.pop_front() == 7);
+    CHECK(front_list.empty());
+
+    LinkedList back_list;
+    back_list.append(9);
+    CHECK(back_list.pop_back() == 9);
+    CHECK(back_list.empty());
+
+    front_list.append(11);
+    back_list.append(13);
+    CHECK(front_list.front() == 11);
+    CHECK(back_list.back() == 13);
+}
+
+TEST_CASE("pop operations throw on an empty list")
+{
+    LinkedList list;
+    REQUIRE_THROWS_AS(list.pop_front(), std::logic_error);
+    REQUIRE_THROWS_AS(list.pop_back(), std::logic_error);
+    CHECK(list.empty());
+}
+
+TEST_CASE("contains finds present values and rejects absent values")
+{
+    LinkedList list;
+    CHECK_FALSE(list.contains(10));
+
+    list.append(10);
+    list.append(20);
+    list.append(30);
+
+    CHECK(list.contains(10));
+    CHECK(list.contains(20));
+    CHECK(list.contains(30));
+    CHECK_FALSE(list.contains(99));
+}
+
+TEST_CASE("reverse reverses list order and updates front and back")
+{
+    LinkedList list;
+    for (int value = 1; value <= 5; ++value)
+    {
+        list.append(value);
+    }
+
+    list.reverse();
+
+    REQUIRE(list.size() == 5);
+    CHECK(list[0] == 5);
+    CHECK(list[1] == 4);
+    CHECK(list[2] == 3);
+    CHECK(list[3] == 2);
+    CHECK(list[4] == 1);
+    CHECK(list.front() == 5);
+    CHECK(list.back() == 1);
+
+    list.append(6);
+    CHECK(list.back() == 6);
+    CHECK(list.size() == 6);
+}
+
+TEST_CASE("reverse safely handles empty and single-element lists")
+{
+    LinkedList empty_list;
+    empty_list.reverse();
+    CHECK(empty_list.empty());
+
+    LinkedList single;
+    single.append(17);
+    single.reverse();
+
+    CHECK(single.size() == 1);
+    CHECK(single.front() == 17);
+    CHECK(single.back() == 17);
+}
+
+TEST_CASE("insert allocation failure leaves list unchanged")
+{
+    LinkedList list;
+    list.append(10);
+    list.append(30);
+
+    allocations_before_failure = 0;
+    REQUIRE_THROWS_AS(list.insert(1, 20), std::bad_alloc);
+
+    CHECK(list.size() == 2);
+    CHECK(list[0] == 10);
+    CHECK(list[1] == 30);
+    CHECK(list.back() == 30);
+}

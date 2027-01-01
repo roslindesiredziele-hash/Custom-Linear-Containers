@@ -832,9 +832,7 @@ The test suite covers:
 
 ### Testing Limitations
 
-The current tests do not deliberately simulate memory allocation failures.
-
-Exception-safety guarantees are supported by implementation review, but fault-injection testing remains a possible future improvement.
+The test suites use controlled allocation failures to verify that Vec copy assignment preserves its destination and that LinkedList growth leaves the list valid when a later node allocation fails. LinkedList growth currently provides the basic exception guarantee: already completed appends remain in place.
 
 ---
 
@@ -854,7 +852,7 @@ Current limitations include:
 - `LinkedList` indexed access requires linear traversal.
 - Binary search requires sorted input.
 - The containers have not undergone exhaustive fuzz testing.
-- Allocation-failure scenarios have not been tested through fault injection.
+- Allocation-failure behavior is tested for Vec copy assignment and LinkedList growth; broader fault-injection coverage remains incomplete.
 
 ---
 
@@ -878,7 +876,7 @@ Current limitations include:
 
 ### Testing and Infrastructure
 
-- Add deterministic allocation-failure injection tests for copy assignment and linked-list growth.
+- Expand allocation-failure injection to additional operations and failure positions.
 - Add automated performance benchmarks.
 
 ---

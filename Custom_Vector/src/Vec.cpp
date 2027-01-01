@@ -154,33 +154,39 @@ bool Vec::empty() const
     return len == 0;
 }
 
-void Vec::resize(int new_size)
-{
-    if (new_size < 0)
-    {
+void Vec::reserve(int new_cap) {
+    if (new_cap < 0) {
+        throw std::invalid_argument("capacity cannot be negative");
+    }
+    if (new_cap <= cap) {
+        return; // std::vector::reserve never shrinks
+    }
+
+    int* new_mem = new int[new_cap];
+    for (int i = 0; i < len; ++i) {
+        new_mem[i] = mem[i];
+    }
+
+    delete[] mem;
+    mem = new_mem;
+    cap = new_cap;
+}
+
+void Vec::resize(int new_len, int value) { 
+    if (new_len < 0) {
         throw std::invalid_argument("size cannot be negative");
     }
 
-    if (new_size > cap)
-    {
-        int new_cap = new_size; 
-        int* new_mem = new int[new_cap];
-
-        for (int i = 0; i < len; i++)
-        {
-            new_mem[i] = mem[i];
-        }
-
-        delete[] mem;
-        mem = new_mem;
-        cap = new_cap;
+    if (new_len > cap) {
+        int target_cap = (cap == 0) ? new_len : std::max(cap * 2, new_len);
+        reserve(target_cap);
     }
 
-    for (int i = len; i < new_size; i++)
-    {
-        mem[i] = 0;
+    for (int i = len; i < new_len; ++i) {
+        mem[i] = value;
     }
-    len = new_size;
+
+    len = new_len;
 }
 
 void Vec::erase(int index)

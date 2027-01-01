@@ -15,15 +15,15 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Vec.h">
+    <ClInclude Include="Custom_Vector\\src\\Vec.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Vec.cpp">
+    <ClCompile Include="Custom_Vector\\src\\Vec.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Vec_TDD.cpp">
+    <ClCompile Include="Custom_Vector\\tests\\Vec_TDD.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

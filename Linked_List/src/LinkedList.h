@@ -45,6 +45,13 @@ class LinkedList
 
     void append(int);
     void prepend(int);
+    void insert(int index, int value);
+
+    int pop_front();
+    int pop_back();
+
+    bool contains(int value) const;
+    void reverse() noexcept;
 
     void clear();
     void resize(int);

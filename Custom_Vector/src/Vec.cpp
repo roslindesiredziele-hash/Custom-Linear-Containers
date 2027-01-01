@@ -172,17 +172,29 @@ void Vec::reserve(int new_cap) {
     cap = new_cap;
 }
 
-void Vec::resize(int new_len, int value) { 
-    if (new_len < 0) {
+void Vec::resize(int new_len, int value)
+{
+    if (new_len < 0)
+    {
         throw std::invalid_argument("size cannot be negative");
     }
 
-    if (new_len > cap) {
-        int target_cap = (cap == 0) ? new_len : std::max(cap * 2, new_len);
+    if (new_len > cap)
+    {
+        int target_cap = 1;
+        if (cap > 0)
+        {
+            target_cap = cap > INT_MAX / 2 ? INT_MAX : cap * 2;
+        }
+        if (target_cap < new_len)
+        {
+            target_cap = new_len;
+        }
         reserve(target_cap);
     }
 
-    for (int i = len; i < new_len; ++i) {
+    for (int i = len; i < new_len; ++i)
+    {
         mem[i] = value;
     }
 
@@ -250,16 +262,19 @@ void Vec::push(int el)
 {
     if (len == cap)
     {
-        if (cap > INT_MAX / 2)
+        if (cap == INT_MAX)
         {
             throw std::overflow_error("capacity overflow");
         }
-        
-        resize(2 * cap);
+
+        const int new_cap = cap == 0
+            ? 1
+            : (cap > INT_MAX / 2 ? INT_MAX : cap * 2);
+        reserve(new_cap);
     }
 
     mem[len] = el;
-    len++;
+    ++len;
 }
 
 int &Vec::first()

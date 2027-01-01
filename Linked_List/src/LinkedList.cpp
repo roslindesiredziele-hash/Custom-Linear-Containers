@@ -208,6 +208,122 @@ void LinkedList::prepend(int v)
     len++;
 }
 
+void LinkedList::insert(int index, int value)
+{
+    if (index < 0 || index > len)
+    {
+        throw std::out_of_range("Insert index out of range");
+    }
+
+    if (index == 0)
+    {
+        prepend(value);
+        return;
+    }
+
+    if (index == len)
+    {
+        append(value);
+        return;
+    }
+
+    Box* previous = head;
+    for (int i = 1; i < index; ++i)
+    {
+        previous = previous->nextbox;
+    }
+
+    // Allocate before changing links, so allocation failure leaves the list unchanged.
+    Box* inserted = new Box(value, previous->nextbox);
+    previous->nextbox = inserted;
+    ++len;
+}
+
+int LinkedList::pop_front()
+{
+    if (empty())
+    {
+        throw std::logic_error("Cannot pop from an empty list");
+    }
+
+    Box* removed = head;
+    const int value = removed->value;
+    head = removed->nextbox;
+    delete removed;
+    --len;
+
+    if (len == 0)
+    {
+        tail = nullptr;
+    }
+
+    return value;
+}
+
+int LinkedList::pop_back()
+{
+    if (empty())
+    {
+        throw std::logic_error("Cannot pop from an empty list");
+    }
+
+    const int value = tail->value;
+
+    if (head == tail)
+    {
+        delete tail;
+        head = nullptr;
+        tail = nullptr;
+        len = 0;
+        return value;
+    }
+
+    Box* previous = head;
+    while (previous->nextbox != tail)
+    {
+        previous = previous->nextbox;
+    }
+
+    delete tail;
+    tail = previous;
+    tail->nextbox = nullptr;
+    --len;
+
+    return value;
+}
+
+bool LinkedList::contains(int value) const
+{
+    const Box* current = head;
+    while (current)
+    {
+        if (current->value == value)
+        {
+            return true;
+        }
+        current = current->nextbox;
+    }
+
+    return false;
+}
+
+void LinkedList::reverse() noexcept
+{
+    Box* previous = nullptr;
+    Box* current = head;
+    tail = head;
+
+    while (current)
+    {
+        Box* next = current->nextbox;
+        current->nextbox = previous;
+        previous = current;
+        current = next;
+    }
+
+    head = previous;
+}
+
 void LinkedList::clear()
 {
     Box* ptr = head;

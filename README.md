@@ -58,7 +58,9 @@ The project emphasizes:
 size()
 capacity()
 empty()
-resize()
+reserve(new_capacity)
+resize(new_size, fill_value = 0)
+shrink_to_fit()
 clear()
 
 // Element insertion and removal
@@ -93,32 +95,24 @@ end()
 
 `Vec` uses geometric capacity growth.
 
-When the allocated capacity is exhausted, the container doubles its capacity before inserting another element.
+When the allocated capacity is exhausted, `push()` grows storage geometrically using `reserve()`. A zero-capacity vector grows to capacity one; later growth doubles capacity where the integer range permits.
 
 ```cpp
 if (len == cap)
 {
-    resize(2 * cap);
+    reserve(cap == 0 ? 1 : cap * 2);
 }
 ```
 
-This strategy provides **amortized O(1) insertion** at the end.
+This strategy provides **amortized O(1) insertion** at the end. Individual insertions requiring reallocation take O(n).
 
-Individual insertions requiring reallocation take O(n).
+#### Capacity and Size Semantics
 
-#### Important API Difference
-
-Unlike `std::vector::resize()`, the current implementation of `Vec::resize()` modifies the allocated capacity rather than directly setting the logical number of elements.
-
-Its behavior is:
-
-- Increasing capacity preserves existing elements.
-- Decreasing capacity may truncate elements.
-- Requesting zero capacity retains a minimum capacity of one.
-- Negative capacities throw `std::invalid_argument`.
-- Requesting the existing capacity does not reallocate storage.
-
-These semantics are intentional in the current implementation and are documented further in the API Behavior section.
+- `reserve(n)` increases capacity to at least `n`, without changing size or elements. It never shrinks capacity.
+- `resize(n, value)` changes logical size. New elements are initialized to `value` (zero by default); shrinking removes elements from the logical sequence but retains capacity.
+- `shrink_to_fit()` requests capacity reduction to the current size. For an empty vector it releases storage and sets capacity to zero.
+- `push(value)` safely grows a zero-capacity vector, including a moved-from vector or one emptied by `shrink_to_fit()`.
+- Negative capacity or size requests throw `std::invalid_argument`. Capacity growth checks integer overflow before requesting a larger allocation.
 
 ---
 
@@ -160,11 +154,18 @@ empty()
 // Insertion
 append()
 prepend()
+insert(index, value)
 
 // Removal
+pop_front()
+pop_back()
 erase(index)
 erase(first, last)
 clear()
+
+// Searching and algorithms
+contains(value)
+reverse()
 
 // Resizing
 resize()
@@ -212,7 +213,12 @@ Here, `n` represents the number of elements. For operations that grow a containe
 | Back access | O(1) | O(1) |
 | Append | O(1) amortized | O(1) |
 | Prepend | Not implemented | O(1) |
+| Insert at index | Not implemented | O(n) |
+| Pop front | Not implemented | O(1) |
+| Pop back | Not implemented | O(n) |
 | Single-element erase | O(n) | O(n) |
+| Contains / search | O(n) | O(n) |
+| Reverse | O(n) | O(n) |
 | Range erase | O(n) | O(n) |
 | Resize | O(n) | O(n) |
 | Clear | O(1) | O(n) |
@@ -241,9 +247,11 @@ Here, `n` represents the number of elements. For operations that grow a containe
 
 **LinkedList:**
 
-- `append()` is O(1) because the container maintains a tail pointer.
-- `prepend()` is O(1) because insertion only updates the head pointer.
-- Indexed access is O(n) because nodes must be traversed.
+- `append()` and `prepend()` are O(1) because the container maintains head and tail pointers.
+- `insert(index, value)` is O(n) because it traverses to the insertion position; insertion at either end is O(1).
+- `pop_front()` is O(1); `pop_back()` is O(n) because a singly linked list must find the node before the tail.
+- `contains()` and indexed access are O(n) because nodes must be traversed.
+- `reverse()` is O(n) and uses O(1) additional space.
 - Single-element deletion is O(n) in the general case.
 - Range deletion is O(n).
 - Shrinking through `resize()` is O(n).
@@ -326,6 +334,11 @@ Unlike `std::vector`, reducing capacity below the current number of elements tru
 | Default constructor | Empty initialization | Head and tail are null; size is zero |
 | `append(value)` | Empty list | Creates first node and updates head and tail |
 | `prepend(value)` | Empty list | Creates first node and updates head and tail |
+| `insert(index, value)` | Index in [0, size] | Inserts at the requested position |
+| `insert(index, value)` | Invalid index | Throws `std::out_of_range` without changing the list |
+| `pop_front()` / `pop_back()` | Empty list | Throws `std::logic_error` |
+| `contains(value)` | Value absent | Returns `false` |
+| `reverse()` | Empty or one-element list | No change |
 | `front()` | Empty list | Throws `std::logic_error` |
 | `back()` | Empty list | Throws `std::logic_error` |
 | `operator[]` | Invalid index | Throws `std::out_of_range` |
@@ -603,73 +616,26 @@ On Linux with a typical single-configuration generator:
 ./build/LinkedList_TDD
 ```
 
-### Latest Verified Test Results
+### Test Results
 
-The following results were obtained after the code-quality improvements.
+Test counts and pass/fail results are produced by the current CI run. Do not treat source-level test-case or assertion counts as proof that tests passed.
 
-| Component | Test Cases | Assertions | Status |
-|---|---:|---:|---|
-| Vec | 51 | 146 | Passed |
-| LinkedList | 27 | 95 | Passed |
-| **Total** | **78** | **241** | **Passed** |
-
-CTest results:
-
-```text
-100% tests passed, 0 tests failed out of 2
-```
-
-Both Debug and Release configurations passed locally.
-
+The workflow builds and runs CTest for Debug and Release configurations on Windows (MSVC) and Ubuntu (GCC and Clang).
 ---
 
-## 8. AddressSanitizer Verification
+## 8. Sanitizer Builds
 
-The project was tested locally using MSVC AddressSanitizer on Windows.
-
-AddressSanitizer helps detect memory errors such as:
-
-- Heap buffer overflows.
-- Use-after-free.
-- Double-free.
-- Invalid memory accesses.
-
-### Configure an AddressSanitizer Build
-
-For MSVC, the following configuration was used:
+The CMake option `ENABLE_SANITIZERS` enables AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan) on Linux with GCC or Clang.
 
 ```bash
-cmake -S . -B build-asan -G "Visual Studio 18 2026" -A x64 -DCMAKE_CXX_FLAGS="/fsanitize=address"
+cmake -S . -B build-sanitized -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++ -DENABLE_SANITIZERS=ON
+cmake --build build-sanitized --parallel
+ctest --test-dir build-sanitized --output-on-failure
 ```
 
-When running this command from Git Bash, automatic path conversion may interfere with the `/fsanitize=address` argument.
+Use `clang++` instead of `g++` to run the same configuration with Clang. Sanitizers use a separate build directory and are not enabled for ordinary Windows builds.
 
-In that environment, use:
-
-```bash
-MSYS_NO_PATHCONV=1 cmake -S . -B build-asan -G "Visual Studio 18 2026" -A x64 -DCMAKE_CXX_FLAGS="/fsanitize=address"
-```
-
-Build:
-
-```bash
-cmake --build build-asan --config Debug
-```
-
-Run tests:
-
-```bash
-ctest --test-dir build-asan -C Debug --output-on-failure
-```
-
-The AddressSanitizer runtime must be available to the test executables.
-
-### Verification Results
-
-Both container test suites passed under AddressSanitizer without reported memory errors in the tested scenarios.
-
-Passing sanitizer tests does not guarantee the absence of all possible memory errors.
-
+ASan detects memory errors such as out-of-bounds access and use-after-free. UBSan detects many forms of undefined behavior. Passing these tests does not prove the absence of all defects.
 ---
 
 ## 9. Continuous Integration
@@ -682,32 +648,18 @@ Workflow configuration:
 .github/workflows/ci.yml
 ```
 
-### CI Platforms
+### CI Matrix
 
-The workflow runs on:
+GitHub Actions runs:
 
-- `windows-latest`
-- `ubuntu-latest`
+- Windows with MSVC: Debug and Release.
+- Ubuntu with GCC: Debug and Release.
+- Ubuntu with Clang: Debug and Release.
+- Ubuntu sanitizer builds with GCC and Clang: ASan + UBSan.
 
-### CI Pipeline
+The workflow runs on pushes to `main`, configured development branches, and fix/** branches, as well as pull requests targeting `main` or `master`.
 
-Each environment performs:
-
-1. Repository checkout.
-2. CMake configuration.
-3. Debug compilation.
-4. CTest execution.
-5. Release compilation.
-
-The workflow runs on pushes to configured branches and pull requests targeting the main development branches.
-
-### Latest Verification
-
-The `improve/code-quality` branch successfully completed both Windows and Ubuntu jobs.
-
-The workflow verified compilation and test execution on both operating systems.
-
-**Note:** AddressSanitizer verification was performed locally and is not currently part of the GitHub Actions workflow.
+The CI status and run history are the source of truth for verification. A configuration described here should not be considered passed until its corresponding GitHub Actions job is green.
 
 ---
 
@@ -884,7 +836,10 @@ The test suite covers:
 - Copying empty lists.
 - Copying moved-from lists.
 - Reusing moved-from lists.
-- Append and prepend.
+- Append, prepend, and indexed insertion.
+- Pop front and pop back.
+- Value search with `contains()`.
+- In-place reversal.
 - Front and back access.
 - Bounds checking.
 - Resizing to larger and smaller sizes.
@@ -899,9 +854,7 @@ The test suite covers:
 
 ### Testing Limitations
 
-The current tests do not deliberately simulate memory allocation failures.
-
-Exception-safety guarantees are supported by implementation review, but fault-injection testing remains a possible future improvement.
+The test suites use controlled allocation failures to verify that Vec copy assignment preserves its destination and that LinkedList growth leaves the list valid when a later node allocation fails. LinkedList growth currently provides the basic exception guarantee: already completed appends remain in place.
 
 ---
 
@@ -914,14 +867,14 @@ It is not a drop-in replacement for standard C++ containers.
 Current limitations include:
 
 - Both containers store only `int` values.
-- `Vec::resize()` uses custom capacity-management semantics.
+- `Vec::resize()` changes logical size; `reserve()` manages capacity separately.
 - `Vec` does not implement the complete `std::vector` API.
 - `LinkedList` does not provide iterators.
 - Neither container supports custom allocators.
 - `LinkedList` indexed access requires linear traversal.
 - Binary search requires sorted input.
 - The containers have not undergone exhaustive fuzz testing.
-- Allocation-failure scenarios have not been tested through fault injection.
+- Allocation-failure behavior is tested for Vec copy assignment and LinkedList growth; broader fault-injection coverage remains incomplete.
 
 ---
 
@@ -930,16 +883,13 @@ Current limitations include:
 ### Vec
 
 - Introduce generic `Vec<T>` support.
-- Separate `reserve()` and STL-compatible `resize()`.
 - Add insertion operations.
-- Implement `shrink_to_fit()`.
 - Improve iterator compatibility.
 - Explore allocator support.
 
 ### LinkedList
 
 - Introduce generic `LinkedList<T>` support.
-- Add insertion operations.
 - Implement forward iterators.
 - Add additional list algorithms.
 - Expand exception-safety testing.
@@ -947,10 +897,7 @@ Current limitations include:
 
 ### Testing and Infrastructure
 
-- Add AddressSanitizer to CI.
-- Add UndefinedBehaviorSanitizer on supported platforms.
-- Expand compiler coverage.
-- Add controlled allocation-failure tests.
+- Expand allocation-failure injection to additional operations and failure positions.
 - Add automated performance benchmarks.
 
 ---
@@ -962,7 +909,8 @@ Current limitations include:
 - **Unit testing:** Catch2
 - **Test execution:** CTest
 - **Continuous integration:** GitHub Actions
-- **Memory debugging:** MSVC AddressSanitizer
+- **Memory debugging:** AddressSanitizer and UndefinedBehaviorSanitizer on Linux CI
+- **Compilers:** MSVC, GCC, and Clang
 - **Supported CI platforms:** Windows and Ubuntu
 
 ---
